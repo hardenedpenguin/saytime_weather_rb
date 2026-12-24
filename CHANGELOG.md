@@ -4,6 +4,24 @@ All notable changes to saytime-weather-rb are documented here.
 
 ## [Unreleased]
 
+## [0.0.37] - 2026-12-24
+
+### Changed
+- **Weather is now spoken by asl3-tts instead of prerecorded sound files.** `saytime.rb` builds one sentence (condition, temperature, then any `announce_*` fields), renders it with `asl-tts -f … -F ulaw`, and plays it after the time announcement. The time still uses Asterisk's stock sounds.
+- **`asl3-tts` is now a package dependency.** If `asl-tts` is missing or fails, `saytime.rb` reports the error and exits non-zero (use `--no-weather` for time only).
+- `weather.rb` writes the condition as text (`condition.txt`) instead of assembling `condition.ulaw`.
+
+### Added
+- Optional `weather.ini` keys `tts_voice` and `tts_length_scale`; `ASL_TTS_BIN` environment variable.
+- `test/weather_speech_test.rb` (sentence text and `asl-tts` rendering against a fake binary).
+
+### Removed
+- The packaged `sounds/` weather files (installed to `/usr/share/asterisk/sounds/en/wx/`) and `scripts/generate_wx_extra_sounds.sh`.
+- `custom_sound_dir` no longer affects weather (it still applies to time sounds).
+
+### Notes
+- Rendering takes a few seconds (about 10–15 s on a small ARM board), so announcements start later than before.
+
 ## [0.0.36] - 2026-11-23
 
 ### Security

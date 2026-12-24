@@ -2,7 +2,7 @@
 
 module SaytimeWeather
   # Normalizes free-text or provider-specific condition strings to canonical labels
-  # used for display and wx/*.ulaw sound matching.
+  # used for display and the spoken announcement.
   module WeatherConditions
     module_function
 

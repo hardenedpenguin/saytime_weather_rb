@@ -16,12 +16,6 @@ module SaytimeWeather
       SaytimeWeather::RunContext.scoped_tmp_path(name)
     end
 
-    def weather_sound_dir
-      base = @options[:custom_sound_dir].to_s.strip
-      base = Paths.asterisk_sounds_en if base.empty?
-      File.join(base, 'wx')
-    end
-
     def safe_decode_json(content)
       return nil unless content && !content.empty?
       JSON.parse(content)

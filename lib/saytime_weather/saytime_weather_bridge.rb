@@ -4,10 +4,18 @@ require 'rbconfig'
 
 module SaytimeWeather
   module SaytimeWeatherBridge
-    include WeatherAudio
+    include WeatherSpeech
     def process_weather(location_id)
       return '' unless @options[:weather_enabled]
       return '' unless weather_location_present?(location_id)
+
+      # Weather is spoken by asl3-tts; fail fast (before network calls) if it is missing.
+      unless tts_available?
+        error("asl-tts not found at #{Paths.asl_tts_bin}")
+        error('  Hint: install asl3-tts (apt install asl3-tts), or run with --no-weather')
+        @critical_error = true
+        return ''
+      end
 
       location_id = nil if gps_weather_enabled?
 
@@ -74,7 +82,6 @@ module SaytimeWeather
       opts[:default_country] = @options[:default_country] if @options[:default_country]
       opts[:temperature_mode] = @config['Temperature_mode'] if @config['Temperature_mode']
       opts[:no_condition] = true if @config['process_condition'] == 'NO'
-      opts[:custom_sound_dir] = @options[:custom_sound_dir] if @options[:custom_sound_dir]
       opts
     end
 
@@ -82,62 +89,33 @@ module SaytimeWeather
       gps_weather_enabled? || !location_id.to_s.empty?
     end
 
+    # Speak the weather with asl3-tts and return the rendered .ulaw path (with a short
+    # stock silence lead-in), or '' when there is nothing to play.
     def build_weather_sound_files
       temp_file = tmp_file('temperature')
-      weather_condition_file = tmp_file('condition.ulaw')
-      sound_dir = @options[:custom_sound_dir] || Paths.asterisk_sounds_en
-
-      files = ''
       unless File.exist?(temp_file)
         error("Temperature file not found after running weather script")
         error("  Expected: #{temp_file}")
         error("  Hint: Check that weather.rb completed successfully")
-        return files
+        return ''
       end
 
-      temp = File.read(temp_file).strip
-
-      required_files = [
-        "#{sound_dir}/silence/1.ulaw",
-        "#{sound_dir}/wx/weather.ulaw",
-        "#{sound_dir}/wx/conditions.ulaw",
-        weather_condition_file,
-        "#{sound_dir}/wx/temperature.ulaw",
-        "#{sound_dir}/wx/degrees.ulaw"
-      ]
-
-      missing_count = 0
-      required_files.each do |file|
-        next if file == weather_condition_file
-
-        unless File.exist?(file)
-          warn("Weather sound file not found: #{file}") if @options[:verbose]
-          missing_count += 1
-        end
-      end
-
-      if missing_count > 0 && @options[:verbose]
-        warn("#{missing_count} weather sound file(s) missing. Announcement may be incomplete.")
-      end
-
-      files = "#{sound_dir}/silence/1.ulaw " \
-              "#{sound_dir}/wx/weather.ulaw " \
-              "#{sound_dir}/wx/conditions.ulaw #{weather_condition_file} " \
-              "#{sound_dir}/wx/temperature.ulaw "
-
-      temp_value = temp.to_i
-      if temp_value < 0
-        files += add_sound_file("#{sound_dir}/digits/minus.ulaw")
-        temp_value = temp_value.abs
-      end
-
-      files += format_number(temp_value, sound_dir)
-      files += " #{sound_dir}/wx/degrees.ulaw "
-
-      extras_file = tmp_file('weather_extras.json')
-      extras = read_weather_extras_file(extras_file)
+      temp = File.read(temp_file).strip.to_i
+      condition = read_weather_condition_file(tmp_file('condition.txt'))
+      extras = read_weather_extras_file(tmp_file('weather_extras.json'))
       temp_mode = @config['Temperature_mode'] || 'F'
-      files + build_weather_extras_audio(extras, sound_dir, temp_mode)
+
+      text = weather_speech_text(temp, condition, extras, temp_mode)
+      info("Weather announcement: #{text}") if @options[:verbose]
+
+      speech_file = render_weather_speech(text)
+      unless speech_file
+        @critical_error = true
+        return ''
+      end
+
+      sound_dir = @options[:custom_sound_dir] || Paths.asterisk_sounds_en
+      "#{sound_dir}/silence/1.ulaw #{speech_file} "
     end
   end
 end

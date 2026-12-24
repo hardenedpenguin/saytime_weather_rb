@@ -46,12 +46,13 @@ module SaytimeWeather
       ENV.fetch('SAYTIME_SOUND_ROOT', '/usr/share/asterisk/sounds/en')
     end
 
-    def weather_sound_dir
-      File.join(asterisk_sounds_en, 'wx')
-    end
-
     def asterisk_bin
       ENV.fetch('ASTERISK_BIN', '/usr/sbin/asterisk')
+    end
+
+    # asl3-tts renders the weather announcement (required; no packaged wx sounds).
+    def asl_tts_bin
+      ENV.fetch('ASL_TTS_BIN', '/usr/bin/asl-tts')
     end
 
     def special_locations_file

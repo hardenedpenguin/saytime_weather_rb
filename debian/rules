@@ -16,16 +16,7 @@ override_dh_auto_install:
 		debian/saytime-weather-rb/usr/sbin/weather.rb
 	install -m 755 debian/saytime-weather-rb/usr/share/saytime-weather-rb/saytime.rb \
 		debian/saytime-weather-rb/usr/sbin/saytime.rb
-	# Install sound files
-	install -d debian/saytime-weather-rb/usr/share/asterisk/sounds/en
-	install -d debian/saytime-weather-rb/usr/share/asterisk/sounds/en/wx
-	# Install weather sounds to /usr/share/asterisk/sounds/en/wx/
-	# a-m/p-m: use stock Asterisk en/digits/ (do not install package copies into en/)
-	for sound in sounds/*.ulaw; do \
-		if [ "$$sound" != "sounds/a-m.ulaw" ] && [ "$$sound" != "sounds/p-m.ulaw" ]; then \
-			install -m 644 "$$sound" debian/saytime-weather-rb/usr/share/asterisk/sounds/en/wx/; \
-		fi \
-	done
+	# No sound files are installed: time uses stock Asterisk sounds, weather is spoken by asl3-tts.
 
 override_dh_auto_build:
 	# No build step needed - Ruby scripts are interpreted

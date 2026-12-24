@@ -18,7 +18,7 @@ module SaytimeWeather
   # Options saytime.rb may pass to WeatherScript (single source of truth for
   # in-process runs, WeatherScript#merge_runtime_options, and tests).
   WEATHER_RUNTIME_OPTION_KEYS = %i[
-    verbose config_file default_country temperature_mode no_condition use_gps custom_sound_dir
+    verbose config_file default_country temperature_mode no_condition use_gps
   ].freeze
 
   # Keep only known keys with a meaningful value (nil / false / empty string are dropped).

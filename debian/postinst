@@ -45,7 +45,6 @@ if [ "$1" = "configure" ]; then
     fi
     
     if [ -d /usr/share/asterisk/sounds/en ]; then
-        chown -R asterisk:asterisk /usr/share/asterisk/sounds/en/wx 2>/dev/null || true
         # Remove mistaken package a-m/p-m from en/ if stock digits/ copies exist
         for meridian in a-m p-m; do
             if [ -f "/usr/share/asterisk/sounds/en/digits/${meridian}.ulaw" ] \

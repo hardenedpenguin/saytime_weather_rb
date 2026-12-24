@@ -1,3 +1,13 @@
+saytime-weather-rb (0.0.37-1) unstable; urgency=medium
+
+  * Weather is spoken by asl3-tts (asl-tts) instead of prerecorded wx sound files
+  * asl3-tts is now a package dependency; no sound files are installed
+  * Optional weather.ini keys tts_voice and tts_length_scale; ASL_TTS_BIN env var
+  * weather.rb writes the condition as text (condition.txt)
+  * Removed packaged sounds/ and scripts/generate_wx_extra_sounds.sh
+
+ -- Jory A. Pratt <geekypenguin@gmail.com>  Thu, 24 Dec 2026 12:00:00 -0600
+
 saytime-weather-rb (0.0.36-1) unstable; urgency=medium
 
   * Security: per-run scratch dir, safe saved announcement write, HTTPS redirect refusal

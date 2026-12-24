@@ -10,6 +10,7 @@ A Ruby implementation of a time and weather announcement system for Asterisk PBX
 
 - Ruby 2.7+
 - Asterisk PBX (tested with versions 16+)
+- **asl3-tts** (`asl-tts`) — speaks the weather announcement; installed automatically as a package dependency. No weather sound files are shipped. (`--no-weather` runs do not need it.)
 - Internet connection for weather API access
 - **gpsd** (optional, recommended for `--gps` / `location_source = gps`; Debian package `Recommends: gpsd`)
 
@@ -43,6 +44,7 @@ Cron and DTMF (`*C1`) normally use default **silent=0** (play only). Each run wr
 | `WEATHERAPI_KEY` | WeatherAPI.com key when `weather_provider = weatherapi` (overrides ini if `weatherapi_key` is unset) |
 | `SAYTIME_SOUND_ROOT` | Base Asterisk English sounds directory (default `/usr/share/asterisk/sounds/en`) |
 | `ASTERISK_BIN` | Asterisk binary for playback (default `/usr/sbin/asterisk`) |
+| `ASL_TTS_BIN` | `asl-tts` binary used to speak the weather (default `/usr/bin/asl-tts`) |
 
 Optional **`weather.ini`** keys under `[weather]` (see the commented template at `/usr/share/saytime-weather-rb/weather.ini`):
 
@@ -268,24 +270,27 @@ The format includes:
 - UV index (if `show_uv = YES`)
 - Visibility (if `show_visibility = YES`)
 
-**Text vs radio:** `show_*` options control **text output** only (`weather.rb … v` or stdout). **`announce_*`** options control **radio audio** after the main temperature (humidity, feels-like, dewpoint, wind, pressure, precipitation, UV, visibility — in that order). Weather data is fetched when either `show_*` or `announce_*` is `YES` for a field. Radio announcements require matching `wx/*.ulaw` sound files.
+**Text vs radio:** `show_*` options control **text output** only (`weather.rb … v` or stdout). **`announce_*`** options control **radio audio** after the main temperature (humidity, feels-like, dewpoint, wind, pressure, precipitation, UV, visibility — in that order). Weather data is fetched when either `show_*` or `announce_*` is `YES` for a field.
 
-Generate optional announcement sounds on an ASL node with [asl-tts](https://wiki.allstarlink.org/):
+### Spoken weather (asl3-tts)
 
-```bash
-# On crazytrain (or any node with asl3-tts):
-ASL_NODE=546050 ./scripts/generate_wx_extra_sounds.sh
+`saytime.rb` speaks the weather with [asl3-tts](https://wiki.allstarlink.org/) instead of stitching together prerecorded files. It builds one sentence, renders it with `asl-tts -f … -F ulaw`, and plays it right after the time announcement (the time itself still uses Asterisk's stock sounds). For example:
 
-# Copy into repo sounds/ for packaging:
-for f in feels-like dewpoint humidity percent wind gust pressure precipitation uv-index visibility point trace \
-  miles-per-hour inches-of-mercury inches miles kilometers-per-hour hectopascals millimeters kilometers \
-  north north-northeast northeast east-northeast east east-southeast southeast south-southeast south \
-  south-southwest southwest west-southwest west west-northwest northwest north-northwest; do
-  scp "node:/usr/share/asterisk/sounds/en/wx/${f}.ulaw" sounds/
-done
+```
+Weather conditions, Cloudy. Temperature, 39 degrees. Humidity, 38 percent. Feels like, 33 degrees. Wind, from the north northwest at 9 miles per hour.
 ```
 
-Core announcement remains: weather → conditions → condition → temperature → degrees, then optional fields.
+Run `saytime.rb -v` to print the exact sentence. Optional `weather.ini` keys under `[weather]`:
+
+| Key | Purpose |
+|-----|---------|
+| `tts_voice` | `female`, `male`, or an installed voice name (default: your `asl-tts` configuration) |
+| `tts_length_scale` | Speaking speed: below `1.0` is faster, above is slower |
+
+Notes:
+- If `asl-tts` is missing or fails, `saytime.rb` reports the error and exits non-zero; use `--no-weather` for time only.
+- Rendering takes a few seconds (about 10–15 s on a small ARM board such as an Arduino UNO Q), so announcements start later than with prerecorded files. The `saytime_play_delay` setting is unaffected; it only applies after rendering.
+- `weather.rb` on its own is unchanged and only prints text.
 
 ### Time Script
 

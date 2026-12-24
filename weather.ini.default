@@ -23,10 +23,20 @@ Temperature_mode = F
 ; ============================================================================
 
 ; Process and announce weather conditions (cloudy, rain, clear, etc.)
-; Set to NO to only announce temperature (no condition sound files).
+; Set to NO to only announce temperature (the condition is left out of the spoken sentence).
 ; Valid values: YES, NO
 ; Default: YES
 process_condition = YES
+
+; ============================================================================
+; SPOKEN WEATHER (asl3-tts)
+; ============================================================================
+
+; saytime.rb speaks the weather with asl-tts (package asl3-tts). Both keys are optional.
+; Voice: female, male, or an installed voice name. Default: your asl-tts configuration.
+;tts_voice = female
+; Speaking speed: below 1.0 is faster, above 1.0 is slower. Default: asl-tts default.
+;tts_length_scale = 1.0
 
 ; ============================================================================
 ; LOCATION SETTINGS
@@ -79,7 +89,7 @@ weather_provider_random = YES
 ; show_* extras and timezone use Our Airports coordinates + Open-Meteo when available.
 ; show_* = text output (weather.rb … v / stdout). announce_* = radio audio after temperature.
 ; Weather data is fetched when either show_* or announce_* is YES for a field.
-; announce_* requires matching wx/*.ulaw files (see scripts/generate_wx_extra_sounds.sh).
+; announce_* is spoken by asl3-tts (asl-tts); no sound files are needed.
 
 ; Show precipitation in weather output
 ; Units are automatically selected based on Temperature_mode:
@@ -138,7 +148,7 @@ show_uv = NO
 ; Default: NO
 show_visibility = NO
 
-; Announce optional fields on radio (after main temperature); requires wx sound files
+; Announce optional fields on radio (after main temperature), spoken by asl3-tts
 ; Valid values: YES, NO — Default: NO for each
 announce_precipitation = NO
 announce_wind = NO

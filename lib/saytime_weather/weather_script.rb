@@ -19,7 +19,7 @@ module SaytimeWeather
     include WeatherWttr
     include Weather7Timer
     include WeatherWeatherapi
-    include WeatherSound
+    include WeatherScratch
     include WeatherOptionalFields
     include WeatherProviders
     include WeatherGps
@@ -35,8 +35,7 @@ module SaytimeWeather
         default_country: nil,
         temperature_mode: nil,
         no_condition: false,
-        use_gps: false,
-        custom_sound_dir: nil
+        use_gps: false
       }
       @config = {}
       @provider_explicitly_set = false
@@ -86,7 +85,7 @@ module SaytimeWeather
         opts.on('-c', '--config FILE', 'Alternate configuration file') { |f| @options[:config_file] = f }
         opts.on('-d', '--default-country CC', 'Override default country') { |cc| @options[:default_country] = cc }
         opts.on('-t', '--temperature-mode M', 'Temperature mode (F or C)') { |m| @options[:temperature_mode] = m.upcase }
-        opts.on('--no-condition', 'Skip condition sound files') { @options[:no_condition] = true }
+        opts.on('--no-condition', 'Skip the weather condition in the announcement') { @options[:no_condition] = true }
         opts.on('--gps', 'Use GPS via gpsd (see location_source = gps in weather.ini)') { @options[:use_gps] = true }
         opts.on('-v', '--verbose', 'Verbose output') { @options[:verbose] = true }
         opts.on('-h', '--help', 'This help') { show_usage; exit 0 }
@@ -95,8 +94,7 @@ module SaytimeWeather
         opts.separator ''
         opts.separator "Configuration: #{Paths.config_path}"
         opts.separator 'GPS: set location_source = gps in weather.ini or pass --gps. Requires gpsd.'
-        opts.separator 'Note: show_* adds text output; announce_* adds radio audio (requires wx sound files).'
-        opts.separator 'Generate optional wx sounds with scripts/generate_wx_extra_sounds.sh (asl-tts on ASL node).'
+        opts.separator 'Note: show_* adds text output; announce_* adds spoken radio audio (saytime.rb speaks it with asl3-tts).'
         opts.separator 'Airport METAR: temp/condition from METAR; extras from Open-Meteo when enabled.'
       end
     end
@@ -164,7 +162,7 @@ module SaytimeWeather
         return false
       end
 
-      process_weather_condition(condition) if @config['process_condition'] == 'YES' && condition
+      write_condition_file(condition) if @config['process_condition'] == 'YES' && condition
       write_weather_extras_file if extra_weather_announce_enabled?
       true
     ensure
@@ -412,7 +410,7 @@ module SaytimeWeather
       parts.join(' / ')
     end
 
-    # Radio audio extras (announce_* keys) consumed by WeatherAudio via weather_extras.json.
+    # Radio audio extras (announce_* keys) consumed by WeatherSpeech via weather_extras.json.
     def write_weather_extras_file
       mode = @config['Temperature_mode']
       data = @weather_data || {}
